@@ -5,10 +5,21 @@
         <div class="brand-mark"><span></span><span></span><span></span></div>
         <div><div class="brand-name">POLITY<span>LENS</span></div><div class="brand-sub">政权多维分析平台 / BETA</div></div>
       </div>
+      <div class="mode-switcher" role="tablist" aria-label="平台模式分支">
+        <button type="button" :class="{ active: appMode === 'analyst' }" @click="switchAppMode('analyst')">政权分析台</button>
+        <button type="button" :class="{ active: appMode === 'sandbox' }" @click="switchAppMode('sandbox')">战略沙盘推演</button>
+      </div>
       <div class="top-meta"><span class="status-dot"></span> 来源可追溯 · 缺失不计分 <span class="divider"></span> 1900—2024 <button class="icon-button" @click="showMethod = true">ⓘ</button></div>
     </header>
 
-    <main class="workspace">
+    <StrategySandbox
+      v-if="appMode === 'sandbox'"
+      :world-bank="worldBank"
+      :vdem-dataset="vdemDataset"
+      :nmc="nmc"
+    />
+
+    <main v-show="appMode === 'analyst'" class="workspace">
       <aside class="sidebar panel">
         <div class="panel-heading"><div><span class="eyebrow">01 / SAMPLE SET</span><h2>政权—年份</h2></div><span class="count-badge">{{ allRegimes.length }}</span></div>
         <div class="search-box"><span>⌕</span><input v-model="search" placeholder="搜索国家或政权" /></div>
@@ -44,7 +55,7 @@
       </aside>
     </main>
 
-    <section class="bottom-grid">
+    <section v-show="appMode === 'analyst'" class="bottom-grid">
       <div class="timeline panel"><div class="panel-heading compact"><div><span class="eyebrow">03 / TIME MACHINE</span><h2>制度变化不是一条直线</h2></div><span class="year-display">{{ current.year }}</span></div><div class="timeline-track"><div class="timeline-line"></div><button v-for="event in current.events" :key="event.year" class="event-node" :style="{ left: eventPosition(event.year) }" @click="jumpEvent(event)"><span></span><small>{{ event.year }}</small><strong>{{ event.title }}</strong></button></div><div class="event-detail"><span class="event-kicker">{{ activeEvent.year }} / EVENT BREAK</span><strong>{{ activeEvent.title }}</strong><small>历史导航提示；不构成评分依据</small><p>{{ activeEvent.text }}</p></div></div>
       <div class="weight-lab panel"><div class="panel-heading compact"><div><span class="eyebrow">04 / THEORY LAB</span><h2>换一套民主理论</h2></div><span class="live-dot">LIVE</span></div><div class="preset-tabs"><button v-for="(preset, key) in presets" :key="key" :class="{ active: selectedPreset === key }" @click="applyPreset(key)">{{ preset.label }}</button></div><div class="weight-list"><label v-for="dimension in driDimensions" :key="dimension.key"><span>{{ dimension.short }}</span><input type="range" min="0" max="30" v-model.number="weights[dimension.key]" @input="selectedPreset = 'custom'" /><b>{{ weights[dimension.key] }}%</b></label></div><div class="weight-footer"><span>当前模型</span><strong>{{ modelLabel }}</strong><span class="weight-total" :class="{ warning: weightTotal !== 100 }">权重 {{ weightTotal }}%</span></div></div>
       <div class="comparison panel"><div class="panel-heading compact"><div><span class="eyebrow">05 / COMPARISON</span><h2>二维关系</h2></div><select aria-label="比较横轴" v-model="xAxis"><option value="eiu">EIU 原版指数</option><option value="gdpPerCapita">人均 GDP</option><option value="dri">民主与权利</option><option value="capacity">国家能力</option><option value="pp">Pp 国力</option><optgroup label="WGI 治理（−2.5～+2.5）"><option v-for="dim in wgiDimensions" :key="`x-${dim.code}`" :value="`wgi_${dim.code}`">WGI {{ dim.label }}</option></optgroup></select></div><p class="source-note">仅比较地图年份 {{ historicalYear }} 的同年观测，缺失值不入图。</p><p v-if="xAxis.startsWith('wgi_') || yAxis.startsWith('wgi_')" class="source-note wgi-axis-note">WGI 轴取单个治理维度的估计值（−2.5～+2.5），<strong>不是六维综合分</strong>；1996 年前无值的档案自动剔除，标准误不用于判断显著差异。</p><div ref="scatter" class="chart scatter-chart"></div><div class="axis-labels"><span>X · {{ axisLabel(xAxis) }}</span><label>Y · <select v-model="yAxis"><option value="gdpPerCapita">人均 GDP（美元）</option><option value="eiu">EIU 原版指数</option><option value="capacity">CAP（自定义）</option><optgroup label="WGI 治理（−2.5～+2.5）"><option v-for="dim in wgiDimensions" :key="`y-${dim.code}`" :value="`wgi_${dim.code}`">WGI {{ dim.label }}</option></optgroup></select></label></div></div>
@@ -60,6 +71,7 @@
 import { markRaw } from 'vue'
 import * as echarts from 'echarts'
 import SourceObservations from './components/SourceObservations.vue'
+import StrategySandbox from './components/StrategySandbox.vue'
 import { buildProfiles } from './data/profiles'
 import { eiuFor, eiuDimensions, wgiDimensions } from './data/observations'
 import { historicalYears, selectBoundary, metricColor } from './utils/historical'
@@ -84,9 +96,9 @@ import { loadNmc, nmcFor } from './api/nmc'
 const regimes = buildProfiles(historicalRegimes)
 export default {
   name: 'App',
-  components: { SourceObservations },
+  components: { SourceObservations, StrategySandbox },
   // 将国力组件等常量暴露给模板，避免运行时未定义警告。
-  data: () => ({ regimes, driDimensions, capacityDimensions, presets, wgiDimensions, historicalYears, PP_COMPONENTS, historicalYear: 1938, strictBoundaries: false, boundaryStatus: '正在初始化地图', boundaryRequest: 0, worldBank: null, vdemDataset: null, nmc: null, current: regimes[4], importedRegimes: [], importMessage: '', importRejected: [], search: '', activeFilter: 'year', mapMetric: 'eiu', selectedPreset: 'liberal', weights: { ...presets.liberal.weights }, compareIds: ['germany-1938', 'germany-1932', 'china-1966', 'usa-2020'], xAxis: 'eiu', yAxis: 'gdpPerCapita', drawerOpen: false, evidenceKey: 'competition', showMethod: false, showComparison: false, activeEvent: regimes[4].events[0], charts: {}, arcgisView: null, arcgisMap: null, arcgisLayer: null, historicalLayer: null }),
+  data: () => ({ appMode: 'analyst', regimes, driDimensions, capacityDimensions, presets, wgiDimensions, historicalYears, PP_COMPONENTS, historicalYear: 1938, strictBoundaries: false, boundaryStatus: '正在初始化地图', boundaryRequest: 0, worldBank: null, vdemDataset: null, nmc: null, current: regimes[4], importedRegimes: [], importMessage: '', importRejected: [], search: '', activeFilter: 'year', mapMetric: 'eiu', selectedPreset: 'liberal', weights: { ...presets.liberal.weights }, compareIds: ['germany-1938', 'germany-1932', 'china-1966', 'usa-2020'], xAxis: 'eiu', yAxis: 'gdpPerCapita', drawerOpen: false, evidenceKey: 'competition', showMethod: false, showComparison: false, activeEvent: regimes[4].events[0], charts: {}, arcgisView: null, arcgisMap: null, arcgisLayer: null, historicalLayer: null }),
   computed: {
     boundarySelection() { return selectBoundary(this.historicalYear, this.strictBoundaries) },
     mapYears() { return [...new Set([...this.historicalYears, ...this.allRegimes.map(item => item.year), ...this.current.events.map(event => event.year)])].sort((a, b) => a - b) },
@@ -109,6 +121,7 @@ export default {
   // Vue3 升级：beforeDestroy 已重命名为 beforeUnmount，图表/地图/事件监听清理逻辑不变
   beforeUnmount() { Object.values(this.charts).forEach((chart) => chart.dispose()); if (this.historicalLayer) this.historicalLayer.destroy(); if (this.arcgisView) this.arcgisView.destroy(); window.removeEventListener('resize', this.resizeCharts) },
   methods: {
+    switchAppMode(mode) { this.appMode = mode; if (mode === 'analyst') this.$nextTick(() => this.resizeCharts()) },
     score(item) { const value = driScore(item, this.weights); return value === null ? '—' : value.toFixed(1) },
     capacity(item) { const value = capacityScore(item); return value === null ? '—' : value.toFixed(1) },
     ppFor(item) { const record = nmcFor(this.nmc, item.iso, item.year); const coding = codingFor(item.id); return { C: record?.c ?? null, E: record?.e ?? null, M: record?.m ?? null, S: coding?.s ?? null, W: coding?.w ?? null } },
@@ -181,6 +194,34 @@ export default {
 }
 function evidenceFallback(key, regime) { return { claim: '该国家—年份尚无此自定义维度的已核验观测。', rationale: '真实来源保持原始指标和单位，不根据叙述推算分数。', confidence: '未评定', status: '缺失' } }
 </script>
+
+<style scoped>
+.mode-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  padding: 3px;
+}
+.mode-switcher button {
+  background: transparent;
+  border: none;
+  color: #9ba8b8;
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.mode-switcher button.active {
+  background: #3ea6ff;
+  color: #04121f;
+  font-weight: 600;
+}
+</style>
 
 
 
