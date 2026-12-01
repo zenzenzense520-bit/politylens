@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci
+      - name: Run historical data and regression tests
+        run: |
+          mkdir -p logs
+          ./node_modules/.bin/esbuild scripts/tests/data-check.ts --bundle --platform=node --format=cjs --outfile=logs/data-check.cjs
+          node logs/data-check.cjs
+      - name: Production build
+        run: npm run build
