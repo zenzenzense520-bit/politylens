@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { historicalLeaders } from '../../src/data/historicalLeaders'
 import path from 'node:path'
 import { leaderFor } from '../../src/data/leaders'
 
@@ -29,10 +30,15 @@ const root = path.resolve(process.cwd())
 const outputDir = path.join(root, 'public/data/cliopatria')
 const snapshotDir = path.join(outputDir, 'snapshots')
 if (!snapshotDir.startsWith(`${outputDir}${path.sep}`)) throw new Error('快照目录越出输出目录')
-rmSync(snapshotDir, { recursive: true, force: true })
 mkdirSync(snapshotDir, { recursive: true })
 
 const inputBuffer = readFileSync(input)
+// 修改：缓存重建先校验底图指纹，保留原始抓取时间，不预先清空已有快照。
+const cached = process.argv[3] === '--cached'
+const previous = cached ? JSON.parse(readFileSync(path.join(outputDir, 'manifest.json'), 'utf8')) as
+  { sourceSha256: string; retrievedAt: string; sourceCommit: string } : null
+if (previous && (previous.sourceCommit !== sourceCommit ||
+  previous.sourceSha256 !== createHash('sha256').update(inputBuffer).digest('hex'))) throw new Error('缓存底图版本或哈希不一致')
 const source = JSON.parse(inputBuffer.toString('utf8')) as SourceCollection
 if (source.type !== 'FeatureCollection' || !Array.isArray(source.features)) throw new Error('ClioPatria 文件结构无效')
 
@@ -99,7 +105,7 @@ function geometryContains(point: Position, geometry: Geometry): boolean {
 }
 
 function leaderFields(year: number, adminName: string): { LEADER: string; LEADER_SOURCE_URL: string } {
-  const leader = leaderFor(leaderIds.get(`${year}:${adminName}`) ?? '')
+  const leader = leaderFor(leaderIds.get(`${year}:${adminName}`) ?? '') ?? historicalLeaders.get(`${year}:${adminName}`)
   return { LEADER: leader?.leader ?? '领导人资料待补充', LEADER_SOURCE_URL: leader?.sourceUrl ?? '' }
 }
 
@@ -224,7 +230,7 @@ const entityRecords = source.features
   .map(feature => feature.properties)
 writeFileSync(path.join(outputDir, 'entities.json'), `${JSON.stringify({ source: sourceUrl, sourceCommit, period: [1900, 2024], records: entityRecords }, null, 2)}\n`)
 const manifest = {
-  source: sourceUrl, sourceCommit, sourceName: source.name ?? 'cliopatria', retrievedAt: new Date().toISOString(),
+  source: sourceUrl, sourceCommit, sourceName: source.name ?? 'cliopatria', retrievedAt: previous?.retrievedAt ?? new Date().toISOString(),
   license: 'CC BY 4.0', sourceSha256: createHash('sha256').update(inputBuffer).digest('hex'),
   policyVersion: '2026-09-19', policy: '殖民地计入宗主国；傀儡政权单列；争议地区按目标年份实控；复合关系不自动视为殖民。', snapshots,
 }

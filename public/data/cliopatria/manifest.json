@@ -108,43 +108,43 @@
       "year": 1960,
       "filename": "1960s/world_1960.geojson",
       "features": 104,
-      "sha256": "47f5896a8106077becba88a5be515a261088756c12409b36f3675ff0c73bbaab"
+      "sha256": "2e60ee8dfccc103def0ddcc1b8740f987cc41c1e3cc40766600ff283c5dd01dc"
     },
     {
       "year": 1965,
       "filename": "1960s/world_1965.geojson",
       "features": 127,
-      "sha256": "8a2c84f4002981d2d674864dcd143c8179b2de389f592a74c9c2e9b922d603e1"
+      "sha256": "58cd5374c2715c10655c078fa9990a022aa311eee9dff5e086c7d9e6ed746504"
     },
     {
       "year": 1966,
       "filename": "1960s/world_1966.geojson",
       "features": 127,
-      "sha256": "7082367f70ed1772361f0f55010ced22e56de735aa43d46916498d55d26c6e98"
+      "sha256": "893b1f03f486cb7663160160d492ca8f9c592212f456afd3956353ad7204ee33"
     },
     {
       "year": 1978,
       "filename": "1970s/world_1978.geojson",
       "features": 156,
-      "sha256": "2fcab63d5f68eea65da31347b9527bea0290eecc004312d1d91a28f22e6d774c"
+      "sha256": "ef574fd71104d16196fbede25b157b56d283a20602ba18482b5428b4e0dbec9f"
     },
     {
       "year": 1992,
       "filename": "1990s/world_1992.geojson",
       "features": 186,
-      "sha256": "0702792f11396ac4b64b91d101aa241b8900c528f7a5f56857c8e14736e04a5a"
+      "sha256": "10a2f25815a6f407a5625eab98c090de11738f590a6012fc92b7d115ad2597b6"
     },
     {
       "year": 1994,
       "filename": "1990s/world_1994.geojson",
       "features": 186,
-      "sha256": "93b85fd18c654a8f22a26883a6a17c18e7b6e1e63f2e778c80ee1e25703ca71f"
+      "sha256": "10f6a01d366d55fde607193f9e2e07f7a87809bde3623e142ac809fb1fc7c6d5"
     },
     {
       "year": 1995,
       "filename": "1990s/world_1995.geojson",
       "features": 186,
-      "sha256": "93a07a6a68d7490404b85d9e7339ef91c51c9e93b11d4809fcb01cb8d8ff2c0f"
+      "sha256": "4cc90a883997a1554ab855d89264b5f195a27fe372a27c5a9a47b97c826b6ecf"
     },
     {
       "year": 2000,

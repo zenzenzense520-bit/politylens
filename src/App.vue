@@ -163,6 +163,8 @@ export default {
     async refreshHistoricalBoundary() {
       if (!this.arcgisMap) return
       const request = ++this.boundaryRequest
+      // 修改：移除旧年份图层前同时关闭弹窗，避免上一年领导人留在新地图上。
+      this.arcgisView?.closePopup()
       if (this.historicalLayer) { this.arcgisMap.remove(this.historicalLayer); this.historicalLayer.destroy(); this.historicalLayer = null }
       const selection = this.boundarySelection
       this.boundaryStatus = selection.message

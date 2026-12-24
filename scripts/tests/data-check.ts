@@ -7,6 +7,7 @@ import { calculatePp } from '../../src/utils/powerEquation'
 import { eiuObservations, wgiSeriesFor, type WorldBankDataset } from '../../src/data/observations'
 import { buildProfiles } from '../../src/data/profiles'
 import { leaderFor } from '../../src/data/leaders'
+import { checkHistoricalLeaders } from './historical-leaders'
 import { regimes } from '../../src/data/regimes'
 import { strategicCoding } from '../../src/data/ppCoding'
 import { vdemCodes, vdemFor, vdemSeriesFor, type VdemDataset } from '../../src/data/vdem'
@@ -125,6 +126,7 @@ const clioSnapshots = clioManifest.snapshots.map(row => {
   assert(geo.features.every(feature => !/^\(.+\)$/.test(feature.properties.SOURCE_NAME ?? '')))
   return { year: row.year, geo }
 })
+checkHistoricalLeaders(clioSnapshots)
 const clio1900 = clioSnapshots.find(row => row.year === 1900)!.geo.features
 assert(clio1900.some(feature => feature.properties.SOURCE_NAME === 'Qing Dynasty' && feature.properties.ADMIN_NAME === 'Qing Empire'))
 assert(clio1900.some(feature => feature.properties.SOURCE_NAME === 'British Raj' && feature.properties.ADMIN_NAME === 'British Empire' && feature.properties.TERRITORIAL_STATUS === 'colony'))
