@@ -6,14 +6,22 @@
         <div><div class="brand-name">POLITY<span>LENS</span></div><div class="brand-sub">政权多维分析平台 / BETA</div></div>
       </div>
       <div class="mode-switcher" role="tablist" aria-label="平台模式分支">
-        <button type="button" :class="{ active: appMode === 'analyst' }" @click="switchAppMode('analyst')">政权分析台</button>
-        <button type="button" :class="{ active: appMode === 'sandbox' }" @click="switchAppMode('sandbox')">战略沙盘推演</button>
+        <button type="button" role="tab" :aria-selected="appMode === 'analyst'" :class="{ active: appMode === 'analyst' }" @click="switchAppMode('analyst')">政权分析台</button>
+        <button type="button" role="tab" :aria-selected="appMode === 'sandbox'" :class="{ active: appMode === 'sandbox' }" @click="switchAppMode('sandbox')">战略沙盘推演</button>
+        <button type="button" role="tab" :aria-selected="appMode === 'plague'" class="plague-tab" :class="{ active: appMode === 'plague' }" @click="switchAppMode('plague')">☣ 瘟疫双AI对抗</button>
       </div>
       <div class="top-meta"><span class="status-dot"></span> 来源可追溯 · 缺失不计分 <span class="divider"></span> 1900—2024 <button class="icon-button" @click="showMethod = true">ⓘ</button></div>
     </header>
 
     <StrategySandbox
       v-if="appMode === 'sandbox'"
+      :world-bank="worldBank"
+      :vdem-dataset="vdemDataset"
+      :nmc="nmc"
+    />
+
+    <PlagueArena
+      v-if="appMode === 'plague'"
       :world-bank="worldBank"
       :vdem-dataset="vdemDataset"
       :nmc="nmc"
@@ -72,6 +80,7 @@ import { markRaw } from 'vue'
 import * as echarts from 'echarts'
 import SourceObservations from './components/SourceObservations.vue'
 import StrategySandbox from './components/StrategySandbox.vue'
+import PlagueArena from './components/PlagueArena.vue'
 import { buildProfiles } from './data/profiles'
 import { eiuFor, eiuDimensions, wgiDimensions } from './data/observations'
 import { historicalYears, selectBoundary, metricColor } from './utils/historical'
@@ -96,7 +105,7 @@ import { loadNmc, nmcFor } from './api/nmc'
 const regimes = buildProfiles(historicalRegimes)
 export default {
   name: 'App',
-  components: { SourceObservations, StrategySandbox },
+  components: { SourceObservations, StrategySandbox, PlagueArena },
   // 将国力组件等常量暴露给模板，避免运行时未定义警告。
   data: () => ({ appMode: 'analyst', regimes, driDimensions, capacityDimensions, presets, wgiDimensions, historicalYears, PP_COMPONENTS, historicalYear: 1938, strictBoundaries: false, boundaryStatus: '正在初始化地图', boundaryRequest: 0, worldBank: null, vdemDataset: null, nmc: null, current: regimes[4], importedRegimes: [], importMessage: '', importRejected: [], search: '', activeFilter: 'year', mapMetric: 'eiu', selectedPreset: 'liberal', weights: { ...presets.liberal.weights }, compareIds: ['germany-1938', 'germany-1932', 'china-1966', 'usa-2020'], xAxis: 'eiu', yAxis: 'gdpPerCapita', drawerOpen: false, evidenceKey: 'competition', showMethod: false, showComparison: false, activeEvent: regimes[4].events[0], charts: {}, arcgisView: null, arcgisMap: null, arcgisLayer: null, historicalLayer: null }),
   computed: {
@@ -222,6 +231,15 @@ function evidenceFallback(key, regime) { return { claim: '该国家—年份尚�
   background: #3ea6ff;
   color: #04121f;
   font-weight: 600;
+}
+.mode-switcher button.plague-tab.active {
+  background: #ff4d5a;
+  color: #180407;
+  font-weight: 700;
+}
+.mode-switcher button:focus-visible {
+  outline: 2px solid #ff7b85;
+  outline-offset: 2px;
 }
 </style>
 
